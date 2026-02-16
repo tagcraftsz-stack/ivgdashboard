@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>InterVarsity Games 2026 Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: Arial;
+      padding: 24px;
+      background: #f7f7f7;
+    }
+
+    .wrap { max-width: 1150px; margin: auto; }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .title {
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .meta {
+      color: #666;
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+
+    .k { color: #666; font-size: 12px; }
+    .v { font-size: 26px; font-weight: bold; margin-top: 6px; }
+
+    .panel {
+      margin-top: 14px;
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px;
+      border-bottom: 1px solid #eee;
+    }
+
+    th { background: #f3f4f6; }
+
+    @media(max-width:900px){
+      .grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="topbar">
+    <div>
+      <div class="title">
+        InterVarsity Games 2026 Dashboard
+        <span class="badge">LIVE</span>
+      </div>
+      <div class="meta" id="updated"></div>
+    </div>
+    <button onclick="loadData()">Refresh</button>
+  </div>
+
+  <!-- TODAY -->
+  <div class="panel">
+    <h3>Today (Live)</h3>
+
+    <div class="grid">
+      <div class="card"><div class="k">Registered Today</div><div class="v" id="t_registered">0</div></div>
+      <div class="card"><div class="k">Collected Today</div><div class="v" id="t_collected">0</div></div>
+      <div class="card"><div class="k">Verified Today</div><div class="v" id="t_verified">0</div></div>
+      <div class="card"><div class="k">Pending Collection Today</div><div class="v" id="t_pending_collection">0</div></div>
+      <div class="card"><div class="k">Pending Verification Today</div><div class="v" id="t_pending_verification">0</div></div>
+    </div>
+
+    <div style="margin-top:12px;">
+      <b>Today Category Breakdown</b>
+      <table>
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Registered</th>
+            <th>Collected</th>
+            <th>Verified</th>
+          </tr>
+        </thead>
+        <tbody id="today_table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- OVERALL -->
+  <div class="panel">
+    <h3>Overall Totals</h3>
+
+    <div class="grid">
+      <div class="card"><div class="k">Registered</div><div class="v" id="o_registered">0</div></div>
+      <div class="card"><div class="k">Collected</div><div class="v" id="o_collected">0</div></div>
+      <div class="card"><div class="k">Verified</div><div class="v" id="o_verified">0</div></div>
+      <div class="card"><div class="k">Pending Collection</div><div class="v" id="o_pending_collection">0</div></div>
+      <div class="card"><div class="k">Pending Verification</div><div class="v" id="o_pending_verification">0</div></div>
+    </div>
+
+    <div style="margin-top:12px;">
+      <b>Overall Category Breakdown</b>
+      <table>
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Registered</th>
+            <th>Collected</th>
+            <th>Verified</th>
+          </tr>
+        </thead>
+        <tbody id="overall_table"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const supabase = window.supabase.createClient(
+  "https://iovlnsewwucnrutbudpb.supabase.co",
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlvdmxuc2V3d3VjbnJ1dGJ1ZHBiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzEyMTg4ODYsImV4cCI6MjA4Njc5NDg4Nn0.5PqPatA5UPriOngikrdXgnS9qQNH04Lyw8NgtwY-ghE"
+);
+
+function isToday(dateStr) {
+  if (!dateStr) return false;
+  const d = new Date(dateStr);
+  const now = new Date();
+  return d.getFullYear() === now.getFullYear() &&
+         d.getMonth() === now.getMonth() &&
+         d.getDate() === now.getDate();
+}
+
+async function loadData() {
+
+  const { data, error } = await supabase
+    .from("participants")
+    .select("*");
+
+  if (error) {
+    console.error(error);
+    return;
+  }
+
+  document.getElementById("updated").innerText =
+    "Last updated: " + new Date().toLocaleString();
+
+  let o = { registered:0, collected:0, verified:0 };
+  let t = { registered:0, collected:0, verified:0 };
+
+  let overallMap = {};
+  let todayMap = {};
+
+  data.forEach(row => {
+
+    // OVERALL
+    o.registered++;
+    if (row.collected) o.collected++;
+    if (row.verified) o.verified++;
+
+    if (!overallMap[row.category])
+      overallMap[row.category] = { registered:0, collected:0, verified:0 };
+
+    overallMap[row.category].registered++;
+    if (row.collected) overallMap[row.category].collected++;
+    if (row.verified) overallMap[row.category].verified++;
+
+    // TODAY
+    if (isToday(row.timestamp)) {
+      t.registered++;
+
+      if (!todayMap[row.category])
+        todayMap[row.category] = { registered:0, collected:0, verified:0 };
+
+      todayMap[row.category].registered++;
+    }
+
+    if (isToday(row.collection_time)) {
+      t.collected++;
+      if (!todayMap[row.category])
+        todayMap[row.category] = { registered:0, collected:0, verified:0 };
+      todayMap[row.category].collected++;
+    }
+
+    if (isToday(row.verification_time)) {
+      t.verified++;
+      if (!todayMap[row.category])
+        todayMap[row.category] = { registered:0, collected:0, verified:0 };
+      todayMap[row.category].verified++;
+    }
+  });
+
+  // Fill overall cards
+  document.getElementById("o_registered").innerText = o.registered;
+  document.getElementById("o_collected").innerText = o.collected;
+  document.getElementById("o_verified").innerText = o.verified;
+  document.getElementById("o_pending_collection").innerText = o.registered - o.collected;
+  document.getElementById("o_pending_verification").innerText = o.collected - o.verified;
+
+  // Fill today cards
+  document.getElementById("t_registered").innerText = t.registered;
+  document.getElementById("t_collected").innerText = t.collected;
+  document.getElementById("t_verified").innerText = t.verified;
+  document.getElementById("t_pending_collection").innerText = t.registered - t.collected;
+  document.getElementById("t_pending_verification").innerText = t.collected - t.verified;
+
+  // Fill tables
+  document.getElementById("overall_table").innerHTML =
+    Object.keys(overallMap).map(cat => `
+      <tr>
+        <td>${cat}</td>
+        <td>${overallMap[cat].registered}</td>
+        <td>${overallMap[cat].collected}</td>
+        <td>${overallMap[cat].verified}</td>
+      </tr>
+    `).join("");
+
+  document.getElementById("today_table").innerHTML =
+    Object.keys(todayMap).map(cat => `
+      <tr>
+        <td>${cat}</td>
+        <td>${todayMap[cat].registered}</td>
+        <td>${todayMap[cat].collected || 0}</td>
+        <td>${todayMap[cat].verified || 0}</td>
+      </tr>
+    `).join("");
+}
+
+loadData();
+setInterval(loadData, 60000);
+</script>
+
+</body>
+</html>
